@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BayFlow - Loading & Unloading Bay Booking</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+    <!-- ==================== AUTH VIEW ==================== -->
+    <div class="auth-container" id="authView">
+        <div class="auth-card">
+            <div class="auth-logo">
+                <div class="logo-icon">🏗️</div>
+                <h1>Bay<span>Flow</span></h1>
+                <p>Warehouse Bay Booking System</p>
+            </div>
+            <div class="auth-tabs">
+                <button class="auth-tab active" data-tab="login">Sign In</button>
+                <button class="auth-tab" data-tab="register">Register</button>
+            </div>
+            <form class="auth-form" id="loginForm">
+                <div class="form-group">
+                    <label for="loginUsername">Username</label>
+                    <input type="text" id="loginUsername" placeholder="Enter your username" required autocomplete="username">
+                </div>
+                <div class="form-group">
+                    <label for="loginPassword">Password</label>
+                    <input type="password" id="loginPassword" placeholder="Enter your password" required autocomplete="current-password">
+                </div>
+                <div class="auth-error" id="loginError"></div>
+                <button type="submit" class="btn btn-primary" style="width:100%;">Sign In</button>
+            </form>
+            <form class="auth-form hidden" id="registerForm">
+                <div class="form-group">
+                    <label for="regUsername">Username</label>
+                    <input type="text" id="regUsername" placeholder="Choose a username" required autocomplete="username">
+                </div>
+                <div class="form-group">
+                    <label for="regCompany">Company</label>
+                    <input type="text" id="regCompany" placeholder="Your company name" required>
+                </div>
+                <div class="form-group">
+                    <label for="regPassword">Password</label>
+                    <input type="password" id="regPassword" placeholder="Create a password (min 4 chars)" required minlength="4" autocomplete="new-password">
+                </div>
+                <div class="auth-error" id="registerError"></div>
+                <button type="submit" class="btn btn-primary" style="width:100%;">Create Account</button>
+            </form>
+            <p style="text-align:center;margin-top:16px;font-size:0.78rem;color:var(--gray-400);">
+                Demo: use <strong>demo</strong> / <strong>demo123</strong> to sign in
+            </p>
+        </div>
+    </div>
+
+    <!-- ==================== MAIN APP ==================== -->
+    <div class="app-container" id="appView">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="header-left">
+                <div class="header-logo">🏗️</div>
+                <div class="header-title">Bay<span>Flow</span></div>
+            </div>
+            <div class="header-center">
+                <div class="live-dot" title="System Live"></div>
+                <div class="live-clock" id="liveClock">--</div>
+            </div>
+            <div class="header-right">
+                <div class="user-badge">
+                    <div class="user-avatar" id="userAvatar">?</div>
+                    <span id="userDisplay">User</span>
+                </div>
+                <button class="btn-logout" id="btnLogout">Logout</button>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- Date Navigation -->
+            <div class="date-nav">
+                <button class="btn-icon" id="btnPrevDay" title="Previous Day">◀</button>
+                <span class="date-display" id="dateDisplay">--</span>
+                <button class="btn-icon" id="btnNextDay" title="Next Day">▶</button>
+                <button class="btn-today" id="btnToday">Today</button>
+            </div>
+
+            <!-- Stats Row -->
+            <div class="stats-row">
+                <div class="stat-card">
+                    <div class="stat-icon blue">🏢</div>
+                    <div class="stat-info"><div class="stat-value" id="statTotal">8</div><div class="stat-label">Total Bays</div></div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon green">✅</div>
+                    <div class="stat-info"><div class="stat-value" id="statAvailable">8</div><div class="stat-label">Available Now</div></div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon red">🔴</div>
+                    <div class="stat-info"><div class="stat-value" id="statOccupied">0</div><div class="stat-label">Occupied</div></div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon amber">📋</div>
+                    <div class="stat-info"><div class="stat-value" id="statMyBookings">0</div><div class="stat-label">My Bookings</div></div>
+                </div>
+            </div>
+
+            <!-- Loading Bays -->
+            <div class="bay-section">
+                <div class="section-title"><span class="dot"></span> Loading Bays</div>
+                <div class="bay-grid" id="loadingBaysGrid"></div>
+            </div>
+
+            <!-- Unloading Bays -->
+            <div class="bay-section">
+                <div class="section-title"><span class="dot"></span> Unloading Bays</div>
+                <div class="bay-grid" id="unloadingBaysGrid"></div>
+            </div>
+
+            <!-- My Bookings -->
+            <div class="bookings-section">
+                <div class="bookings-header">
+                    <h3 style="font-weight:700;font-size:1rem;color:var(--gray-900);">📋 My Bookings</h3>
+                    <button class="btn btn-outline btn-sm" id="btnRefreshBookings">🔄 Refresh</button>
+                </div>
+                <div class="bookings-table-wrap">
+                    <table class="bookings-table">
+                        <thead>
+                            <tr>
+                                <th>Bay</th>
+                                <th>Date</th>
+                                <th>Time</th>
+                                <th>Duration</th>
+                                <th>Vehicle</th>
+                                <th>Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="bookingsTableBody">
+                            <tr><td colspan="7" class="no-bookings">No bookings found for your account.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== BOOKING MODAL ==================== -->
+    <div class="modal-overlay" id="bookingModalOverlay" style="display:none;">
+        <div class="modal" id="bookingModal">
+            <h2 id="modalBayTitle">Book Bay</h2>
+            <p class="modal-subtitle">Fill in the details to reserve this bay</p>
+            <div class="conflict-warning" id="conflictWarning">
+                ⚠️ This time slot conflicts with an existing booking. Please choose a different time.
+            </div>
+            <div class="form-group">
+                <label>Date</label>
+                <input type="date" id="modalDate" style="width:100%;padding:10px 12px;border:2px solid var(--gray-200);border-radius:var(--radius-sm);font-family:var(--font);font-size:0.9rem;background:var(--gray-50);">
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Start Time</label>
+                    <select id="modalStartHour"></select>
+                </div>
+                <div class="form-group">
+                    <label>Duration</label>
+                    <select id="modalDuration">
+                        <option value="1">1 Hour</option>
+                        <option value="2">2 Hours</option>
+                        <option value="3">3 Hours</option>
+                        <option value="4">4 Hours</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Vehicle Plate</label>
+                    <input type="text" id="modalVehiclePlate" placeholder="e.g. ABC-1234" style="width:100%;padding:10px 12px;border:2px solid var(--gray-200);border-radius:var(--radius-sm);font-family:var(--font);font-size:0.9rem;background:var(--gray-50);">
+                </div>
+                <div class="form-group">
+                    <label>Company</label>
+                    <input type="text" id="modalCompany" placeholder="Your company" style="width:100%;padding:10px 12px;border:2px solid var(--gray-200);border-radius:var(--radius-sm);font-family:var(--font);font-size:0.9rem;background:var(--gray-50);">
+                </div>
+            </div>
+            <div class="modal-actions">
+                <button class="btn btn-outline" id="btnCancelModal">Cancel</button>
+                <button class="btn btn-primary" id="btnConfirmBooking">✅ Confirm Booking</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== TOAST CONTAINER ==================== -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script>
+        (function() {
+            // ==================== CONSTANTS & CONFIG ====================
+            const OPERATING_HOURS_START = 6; // 6:00 AM
+            const OPERATING_HOURS_END = 22; // 10:00 PM (last slot starts at 21:00)
+            const TOTAL_HOUR_SLOTS = OPERATING_HOURS_END - OPERATING_HOURS_START; // 16 slots
+
+            const BAYS_CONFIG = [
+                { id: 'L-01', type: 'loading', label: 'Loading Bay 1' },
+                { id: 'L-02', type: 'loading', label: 'Loading Bay 2' },
+                { id: 'L-03', type: 'loading', label: 'Loading Bay 3' },
+                { id: 'L-04', type: 'loading', label: 'Loading Bay 4' },
+                { id: 'U-01', type: 'unloading', label: 'Unloading Bay 1' },
+                { id: 'U-02', type: 'unloading', label: 'Unloading Bay 2' },
+                { id: 'U-03', type: 'unloading', label: 'Unloading Bay 3' },
+                { id: 'U-04', type: 'unloading', label: 'Unloading Bay 4' },
+            ];
+
+            const STORAGE_KEYS = {
+                users: 'bayflow_users',
+                bookings: 'bayflow_bookings',
+                currentUser: 'bayflow_currentUser',
+            };
+
+            // ==================== STATE ====================
+            let currentUser = null;
+            let selectedDate = new Date(); // The date being viewed on dashboard
+            let activeModalBayId = null;
+
+            // ==================== UTILITY FUNCTIONS ====================
+            function getTodayDateStr() {
+                const d = new Date();
+                return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate())
+                    .padStart(2, '0');
+            }
+
+            function dateToStr(date) {
+                return date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate())
+                    .padStart(2, '0');
+            }
+
+            function strToDate(str) {
+                const [y, m, d] = str.split('-').map(Number);
+                return new Date(y, m - 1, d);
+            }
+
+            function formatDateDisplay(date) {
+                return date.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+            }
+
+            function formatTime(hour) {
+                const h = hour % 24;
+                const ampm = h >= 12 ? 'PM' : 'AM';
+                const displayH = h === 0 ? 12 : h > 12 ? h - 12 : h;
+                return displayH + ':00 ' + ampm;
+            }
+
+            function generateId() {
+                return 'bk_' + Date.now() + '_' + Math.random().toString(36).substring(2, 8);
+            }
+
+            // ==================== LOCAL STORAGE HELPERS ====================
+            function getUsers() {
+                try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.users)) || []; } catch (e) { return []; }
+            }
+
+            function saveUsers(users) {
+                localStorage.setItem(STORAGE_KEYS.users, JSON.stringify(users));
+            }
+
+            function getBookings() {
+                try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.bookings)) || []; } catch (e) { return []; }
+            }
+
+            function saveBookings(bookings) {
+                localStorage.setItem(STORAGE_KEYS.bookings, JSON.stringify(bookings));
+            }
+
+            function getCurrentUser() {
+                try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.currentUser)); } catch (e) { return null; }
+            }
+
+            function setCurrentUser(user) {
+                if (user) {
+                    localStorage.setItem(STORAGE_KEYS.currentUser, JSON.stringify(user));
+                } else {
+                    localStorage.removeItem(STORAGE_KEYS.currentUser);
+                }
+            }
+
+            // ==================== SEED DATA ====================
+            function seedDataIfNeeded() {
+                const users = getUsers();
+                if (users.length === 0) {
+                    const demoUsers = [
+                        { id: 'u1', username: 'demo', password: 'demo123', company: 'Demo Logistics' },
+                        { id: 'u2', username: 'acme', password: 'acme123', company: 'Acme Shipping' },
+                        { id: 'u3', username: 'warehouse1', password: 'wh123', company: 'Warehouse One' },
+                    ];
+                    saveUsers(demoUsers);
+                }
+
+                const bookings = getBookings();
+                if (bookings.length === 0) {
+                    const today = getTodayDateStr();
+                    const now = new Date();
+                    const currentHour = now.getHours();
+                    const demoBookings = [
+                        { id: generateId(), bayId: 'L-01', date: today, startHour: Math.max(OPERATING_HOURS_START,
+                                currentHour - 1), duration: 2, userId: 'u1', vehiclePlate: 'TRK-5501',
+                            company: 'Demo Logistics', createdAt: Date.now() - 3600000 },
+                        { id: generateId(), bayId: 'U-03', date: today, startHour: Math.max(OPERATING_HOURS_START,
+                                currentHour), duration: 1, userId: 'u2', vehiclePlate: 'VAN-8823',
+                            company: 'Acme Shipping', createdAt: Date.now() - 7200000 },
+                        { id: generateId(), bayId: 'L-02', date: today, startHour: Math.min(OPERATING_HOURS_END - 2,
+                                currentHour + 2), duration: 2, userId: 'u1', vehiclePlate: 'FLT-9900',
+                            company: 'Demo Logistics', createdAt: Date.now() - 1800000 },
+                    ];
+                    saveBookings(demoBookings);
+                }
+            }
+
+            // ==================== AUTH FUNCTIONS ====================
+            function login(username, password) {
+                const users = getUsers();
+                const user = users.find(u => u.username.toLowerCase() === username.toLowerCase() && u.password ===
+                    password);
+                if (!user) return { success: false, error: 'Invalid username or password.' };
+                const safeUser = { id: user.id, username: user.username, company: user.company };
+                setCurrentUser(safeUser);
+                currentUser = safeUser;
+                return { success: true };
+            }
+
+            function register(username, password, company) {
+                const users = getUsers();
+                if (users.find(u => u.username.toLowerCase() === username.toLowerCase())) {
+                    return { success: false, error: 'Username already exists. Please choose another.' };
+                }
+                if (password.length < 4) {
+                    return { success: false, error: 'Password must be at least 4 characters.' };
+                }
+                const newUser = {
+                    id: 'u' + Date.now(),
+                    username: username.trim(),
+                    password: password,
+                    company: company.trim(),
+                };
+                users.push(newUser);
+                saveUsers(users);
+                const safeUser = { id: newUser.id, username: newUser.username, company: newUser.company };
+                setCurrentUser(safeUser);
+                currentUser = safeUser;
+                return { success: true };
+            }
+
+            function logout() {
+                setCurrentUser(null);
+                currentUser = null;
+                selectedDate = new Date();
+                activeModalBayId = null;
+                showAuthView();
+            }
+
+            // ==================== BOOKING FUNCTIONS ====================
+            function getBookingsForDate(dateStr) {
+                return getBookings().filter(b => b.date === dateStr);
+            }
+
+            function getBookingsForBay(bayId, dateStr) {
+                return getBookings().filter(b => b.bayId === bayId && b.date === dateStr);
+            }
+
+            function getMyBookings() {
+                if (!currentUser) return [];
+                return getBookings().filter(b => b.userId === currentUser.id);
+            }
+
+            function checkConflict(bayId, dateStr, startHour, duration) {
+                const existingBookings = getBookingsForBay(bayId, dateStr);
+                const newStart = startHour;
+                const newEnd = startHour + duration;
+                for (const booking of existingBookings) {
+                    const bStart = booking.startHour;
+                    const bEnd = booking.startHour + booking.duration;
+                    // Overlap: newStart < bEnd AND bStart < newEnd
+                    if (newStart < bEnd && bStart < newEnd) {
+                        return { conflict: true, conflictingBooking: booking };
+                    }
+                }
+                return { conflict: false, conflictingBooking: null };
+            }
+
+            function createBooking(bayId, dateStr, startHour, duration, vehiclePlate, company) {
+                const conflict = checkConflict(bayId, dateStr, startHour, duration);
+                if (conflict.conflict) return { success: false, error: 'Time slot conflicts with an existing booking.' };
+
+                if (startHour < OPERATING_HOURS_START || startHour + duration > OPERATING_HOURS_END) {
+                    return { success: false, error: 'Booking must be within operating hours (6:00 AM - 10:00 PM).' };
+                }
+
+                if (dateStr < getTodayDateStr()) {
+                    return { success: false, error: 'Cannot book in the past.' };
+                }
+
+                const newBooking = {
+                    id: generateId(),
+                    bayId,
+                    date: dateStr,
+                    startHour,
+                    duration,
+                    userId: currentUser.id,
+                    vehiclePlate: vehiclePlate.trim() || 'N/A',
+                    company: company.trim() || currentUser.company,
+                    createdAt: Date.now(),
+                };
+
+                const bookings = getBookings();
+                bookings.push(newBooking);
+                saveBookings(bookings);
+                return { success: true, booking: newBooking };
+            }
+
+            function cancelBooking(bookingId) {
+                const bookings = getBookings();
+                const booking = bookings.find(b => b.id === bookingId);
+                if (!booking) return { success: false, error: 'Booking not found.' };
+                if (booking.userId !== currentUser.id) return { success: false,
+                    error: 'You can only cancel your own bookings.' };
+                // Don't allow cancelling past bookings
+                const bookingEnd = booking.startHour + booking.duration;
+                const now = new Date();
+                const currentHour = now.getHours();
+                if (booking.date < getTodayDateStr() || (booking.date === getTodayDateStr() && bookingEnd <= currentHour)) {
+                    return { success: false, error: 'Cannot cancel a past or already completed booking.' };
+                }
+                const updatedBookings = bookings.filter(b => b.id !== bookingId);
+                saveBookings(updatedBookings);
+                return { success: true };
+            }
+
+            function getBayAvailabilitySummary(bayId, dateStr) {
+                const bookings = getBookingsForBay(bayId, dateStr);
+                const now = new Date();
+                const currentHour = now.getHours();
+                const isToday = dateStr === getTodayDateStr();
+                const isPast = dateStr < getTodayDateStr();
+
+                if (isPast) return { status: 'past', freeSlots: 0, totalSlots: TOTAL_HOUR_SLOTS, bookedSlots: TOTAL_HOUR_SLOTS,
+                    isBusyNow: false };
+
+                let bookedSlotCount = 0;
+                let isBusyNow = false;
+                const slotStatus = []; // for each hour slot: 'free', 'booked', 'past', 'current'
+
+                for (let h = OPERATING_HOURS_START; h < OPERATING_HOURS_END; h++) {
+                    let slotState = 'free';
+                    if (isToday && h < currentHour) {
+                        slotState = 'past';
+                    } else if (isToday && h === currentHour) {
+                        slotState = 'current';
+                    }
+                    // Check if booked
+                    for (const b of bookings) {
+                        if (h >= b.startHour && h < b.startHour + b.duration) {
+                            slotState = 'booked';
+                            bookedSlotCount++;
+                            if (isToday && h === currentHour) isBusyNow = true;
+                            break;
+                        }
+                    }
+                    // If it's current hour and not booked, mark as current (free)
+                    if (isToday && h === currentHour && slotState !== 'booked') {
+                        slotState = 'current';
+                    }
+                    slotStatus.push({ hour: h, state: slotState });
+                }
+
+                const freeSlots = TOTAL_HOUR_SLOTS - bookedSlotCount;
+                let status = 'available'; // green
+                const ratio = freeSlots / TOTAL_HOUR_SLOTS;
+                if (ratio <= 0.2) status = 'occupied'; // red
+                else if (ratio <= 0.5) status = 'partial'; // amber
+
+                return { status, freeSlots, totalSlots: TOTAL_HOUR_SLOTS, bookedSlots: bookedSlotCount, isBusyNow,
+                    slotStatus };
+            }
+
+            // ==================== UI RENDERING ====================
+            function showAuthView() {
+                document.getElementById('authView').style.display = 'flex';
+                document.getElementById('appView').classList.remove('active');
+                document.getElementById('loginError').textContent = '';
+                document.getElementById('registerError').textContent = '';
+                document.getElementById('loginForm').reset();
+                document.getElementById('registerForm').reset();
+                // Reset tabs
+                document.querySelector('.auth-tab[data-tab="login"]').classList.add('active');
+                document.querySelector('.auth-tab[data-tab="register"]').classList.remove('active');
+                document.getElementById('loginForm').classList.remove('hidden');
+                document.getElementById('registerForm').classList.add('hidden');
+            }
+
+            function showAppView() {
+                document.getElementById('authView').style.display = 'none';
+                document.getElementById('appView').classList.add('active');
+                updateUserDisplay();
+                renderAll();
+            }
+
+            function updateUserDisplay() {
+                if (!currentUser) return;
+                document.getElementById('userDisplay').textContent = currentUser.username;
+                document.getElementById('userAvatar').textContent = currentUser.username.charAt(0).toUpperCase();
+                document.getElementById('modalCompany').value = currentUser.company || '';
+            }
+
+            function updateClock() {
+                const now = new Date();
+                document.getElementById('liveClock').textContent = now.toLocaleTimeString('en-US', {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit',
+                    hour12: true,
+                });
+            }
+
+            function updateDateDisplay() {
+                document.getElementById('dateDisplay').textContent = formatDateDisplay(selectedDate);
+                document.getElementById('modalDate').value = dateToStr(selectedDate);
+            }
+
+            function renderStats() {
+                const dateStr = dateToStr(selectedDate);
+                let totalFreeSlots = 0;
+                let totalBookedSlots = 0;
+                let occupiedBays = 0;
+
+                BAYS_CONFIG.forEach(bay => {
+                    const summary = getBayAvailabilitySummary(bay.id, dateStr);
+                    totalFreeSlots += summary.freeSlots;
+                    totalBookedSlots += summary.bookedSlots;
+                    if (summary.status === 'occupied') occupiedBays++;
+                });
+
+                document.getElementById('statTotal').textContent = BAYS_CONFIG.length;
+                document.getElementById('statAvailable').textContent = totalFreeSlots;
+                document.getElementById('statOccupied').textContent = totalBookedSlots;
+                document.getElementById('statMyBookings').textContent = getMyBookings().length;
+            }
+
+            function renderBayCard(bay) {
+                const dateStr = dateToStr(selectedDate);
+                const summary = getBayAvailabilitySummary(bay.id, dateStr);
+
+                let statusColor, statusText, statusDotClass;
+                switch (summary.status) {
+                    case 'available':
+                        statusColor = '#10b981';
+                        statusText = 'Available';
+                        statusDotClass = 'green';
+                        break;
+                    case 'partial':
+                        statusColor = '#f59e0b';
+                        statusText = 'Partially Booked';
+                        statusDotClass = 'amber';
+                        break;
+                    case 'occupied':
+                        statusColor = '#ef4444';
+                        statusText = 'Fully Booked';
+                        statusDotClass = 'red';
+                        break;
+                    case 'past':
+                        statusColor = '#9ca3af';
+                        statusText = 'Past Date';
+                        statusDotClass = 'red';
+                        break;
+                    default:
+                        statusColor = '#10b981';
+                        statusText = 'Available';
+                        statusDotClass = 'green';
+                }
+
+                const busyClass = summary.isBusyNow ? ' busy-now' : '';
+                const typeBadgeClass = bay.type === 'loading' ? 'badge-loading' : 'badge-unloading';
+                const typeLabel = bay.type === 'loading' ? 'Loading' : 'Unloading';
+                const typeIcon = bay.type === 'loading' ? '📦↑' : '📦↓';
+
+                // Build mini timeline
+                let timelineHTML = '';
+                if (summary.slotStatus && summary.slotStatus.length > 0) {
+                    summary.slotStatus.forEach(slot => {
+                        let cls = 'free';
+                        if (slot.state === 'booked') cls = 'booked';
+                        else if (slot.state === 'past') cls = 'past';
+                        else if (slot.state === 'current') cls = 'current';
+                        timelineHTML +=
+                            `<span class="time-block ${cls}" title="${formatTime(slot.hour)} - ${slot.state}"></span>`;
+                    });
+                } else {
+                    for (let i = 0; i < TOTAL_HOUR_SLOTS; i++) {
+                        timelineHTML += `<span class="time-block past" title="Past"></span>`;
+                    }
+                }
+
+                const availText = summary.status === 'past' ?
+                    'Date has passed' :
+                    `${summary.freeSlots} of ${summary.totalSlots} hours free`;
+
+                return `
+                    <div class="bay-card${busyClass}" data-bay-id="${bay.id}">
+                        <div class="bay-card-header">
+                            <span class="bay-id">${typeIcon} ${bay.id}</span>
+                            <span class="bay-type-badge ${typeBadgeClass}">${typeLabel}</span>
+                        </div>
+                        <div class="bay-status-indicator">
+                            <span class="status-dot ${statusDotClass}"></span>
+                            <span style="color:${statusColor}">${statusText}</span>
+                        </div>
+                        <div class="bay-mini-timeline" title="Hourly availability (6AM-10PM)">${timelineHTML}</div>
+                        <div class="bay-card-footer">
+                            <span class="bay-availability-text">${availText}</span>
+                            <button class="btn-book-bay" data-bay-id="${bay.id}" ${summary.status==='past'?'disabled':''}>
+                                ${summary.status === 'past' ? 'N/A' : 'Book Now'}
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }
+
+            function renderAllBays() {
+                const loadingBays = BAYS_CONFIG.filter(b => b.type === 'loading');
+                const unloadingBays = BAYS_CONFIG.filter(b => b.type === 'unloading');
+
+                document.getElementById('loadingBaysGrid').innerHTML = loadingBays.map(b => renderBayCard(b)).join('');
+                document.getElementById('unloadingBaysGrid').innerHTML = unloadingBays.map(b => renderBayCard(b)).join('');
+
+                // Attach event listeners to book buttons
+                document.querySelectorAll('.btn-book-bay').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        const bayId = btn.getAttribute('data-bay-id');
+                        openBookingModal(bayId);
+                    });
+                });
+
+                // Attach click to entire card
+                document.querySelectorAll('.bay-card').forEach(card => {
+                    card.addEventListener('click', () => {
+                        const bayId = card.getAttribute('data-bay-id');
+                        const summary = getBayAvailabilitySummary(bayId, dateToStr(selectedDate));
+                        if (summary.status !== 'past') {
+                            openBookingModal(bayId);
+                        }
+                    });
+                });
+            }
+
+            function renderMyBookings() {
+                const tbody = document.getElementById('bookingsTableBody');
+                const myBookings = getMyBookings();
+                const now = new Date();
+                const currentHour = now.getHours();
+                const todayStr = getTodayDateStr();
+
+                // Sort: upcoming first, then past
+                myBookings.sort((a, b) => {
+                    const aEnd = a.startHour + a.duration;
+                    const bEnd = b.startHour + b.duration;
+                    const aIsPast = a.date < todayStr || (a.date === todayStr && aEnd <= currentHour);
+                    const bIsPast = b.date < todayStr || (b.date === todayStr && bEnd <= currentHour);
+                    if (aIsPast && !bIsPast) return 1;
+                    if (!aIsPast && bIsPast) return -1;
+                    if (a.date !== b.date) return a.date.localeCompare(b.date);
+                    return a.startHour - b.startHour;
+                });
+
+                if (myBookings.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="7" class="no-bookings">No bookings found for your account.</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = myBookings.map(b => {
+                    const bEnd = b.startHour + b.duration;
+                    const isPast = b.date < todayStr || (b.date === todayStr && bEnd <= currentHour);
+                    const isActive = b.date === todayStr && b.startHour <= currentHour && bEnd > currentHour;
+                    let statusHTML, statusClass;
+                    if (isPast) { statusHTML = 'Completed';
+                        statusClass = 'past'; } else if (isActive) { statusHTML = '🟢 Active Now';
+                        statusClass = 'active'; } else { statusHTML = 'Upcoming';
+                        statusClass = 'upcoming'; }
+
+                    const bayConfig = BAYS_CONFIG.find(bc => bc.id === b.bayId);
+                    const bayLabel = bayConfig ? bayConfig.label : b.bayId;
+
+                    return `
+                        <tr>
+                            <td><strong>${b.bayId}</strong> <span style="color:var(--gray-400);font-size:0.75rem;">(${bayLabel})</span></td>
+                            <td>${b.date}</td>
+                            <td>${formatTime(b.startHour)}</td>
+                            <td>${b.duration} hr${b.duration > 1 ? 's' : ''}</td>
+                            <td>${b.vehiclePlate}</td>
+                            <td><span class="booking-status ${statusClass}">${statusHTML}</span></td>
+                            <td>${!isPast ? `<button class="btn btn-danger btn-xs cancel-booking-btn" data-booking-id="${b.id}">Cancel</button>` : '<span style="color:var(--gray-400);font-size:0.75rem;">—</span>'}</td>
+                        </tr>
+                    `;
+                }).join('');
+
+                // Attach cancel listeners
+                document.querySelectorAll('.cancel-booking-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        const bookingId = btn.getAttribute('data-booking-id');
+                        handleCancelBooking(bookingId);
+                    });
+                });
+            }
+
+            function renderAll() {
+                updateDateDisplay();
+                renderStats();
+                renderAllBays();
+                renderMyBookings();
+            }
+
+            // ==================== MODAL FUNCTIONS ====================
+            function openBookingModal(bayId) {
+                activeModalBayId = bayId;
+                const bay = BAYS_CONFIG.find(b => b.id === bayId);
+                if (!bay) return;
+
+                document.getElementById('modalBayTitle').textContent = `Book ${bay.id} - ${bay.label}`;
+                document.getElementById('modalDate').value = dateToStr(selectedDate);
+                document.getElementById('modalVehiclePlate').value = '';
+                document.getElementById('modalCompany').value = currentUser ? currentUser.company : '';
+                document.getElementById('conflictWarning').classList.remove('show');
+                populateStartHourOptions();
+                document.getElementById('modalDuration').value = '1';
+                document.getElementById('bookingModalOverlay').style.display = 'flex';
+                updateConflictWarning();
+            }
+
+            function closeBookingModal() {
+                document.getElementById('bookingModalOverlay').style.display = 'none';
+                activeModalBayId = null;
+                document.getElementById('conflictWarning').classList.remove('show');
+            }
+
+            function populateStartHourOptions() {
+                const select = document.getElementById('modalStartHour');
+                select.innerHTML = '';
+                const dateStr = document.getElementById('modalDate').value;
+                const isToday = dateStr === getTodayDateStr();
+                const now = new Date();
+                const currentHour = now.getHours();
+
+                for (let h = OPERATING_HOURS_START; h < OPERATING_HOURS_END; h++) {
+                    const option = document.createElement('option');
+                    option.value = h;
+                    option.textContent = formatTime(h);
+                    if (isToday && h <= currentHour) {
+                        option.disabled = true;
+                        option.textContent = formatTime(h) + ' (passed)';
+                    }
+                    // Preselect next available hour
+                    if (isToday && h === currentHour + 1 && !option.disabled) {
+                        option.selected = true;
+                    }
+                    if (!isToday && h === OPERATING_HOURS_START) {
+                        option.selected = true;
+                    }
+                    select.appendChild(option);
+                }
+            }
+
+            function updateConflictWarning() {
+                if (!activeModalBayId) return;
+                const dateStr = document.getElementById('modalDate').value;
+                const startHour = parseInt(document.getElementById('modalStartHour').value);
+                const duration = parseInt(document.getElementById('modalDuration').value);
+                const conflict = checkConflict(activeModalBayId, dateStr, startHour, duration);
+                const warning = document.getElementById('conflictWarning');
+                if (conflict.conflict) {
+                    warning.classList.add('show');
+                    document.getElementById('btnConfirmBooking').disabled = true;
+                } else {
+                    warning.classList.remove('show');
+                    document.getElementById('btnConfirmBooking').disabled = false;
+                }
+            }
+
+            function handleConfirmBooking() {
+                if (!activeModalBayId || !currentUser) return;
+                const dateStr = document.getElementById('modalDate').value;
+                const startHour = parseInt(document.getElementById('modalStartHour').value);
+                const duration = parseInt(document.getElementById('modalDuration').value);
+                const vehiclePlate = document.getElementById('modalVehiclePlate').value.trim();
+                const company = document.getElementById('modalCompany').value.trim();
+
+                if (!vehiclePlate) {
+                    showToast('Please enter a vehicle plate number.', 'error');
+                    return;
+                }
+                if (!company) {
+                    showToast('Please enter a company name.', 'error');
+                    return;
+                }
+                if (isNaN(startHour) || isNaN(duration)) {
+                    showToast('Please select a valid time and duration.', 'error');
+                    return;
+                }
+
+                const result = createBooking(activeModalBayId, dateStr, startHour, duration, vehiclePlate, company);
+                if (result.success) {
+                    showToast(`✅ Bay ${activeModalBayId} booked successfully!`, 'success');
+                    closeBookingModal();
+                    renderAll();
+                } else {
+                    showToast('❌ ' + result.error, 'error');
+                }
+            }
+
+            function handleCancelBooking(bookingId) {
+                if (!confirm('Are you sure you want to cancel this booking?')) return;
+                const result = cancelBooking(bookingId);
+                if (result.success) {
+                    showToast('Booking cancelled successfully.', 'info');
+                    renderAll();
+                } else {
+                    showToast('❌ ' + result.error, 'error');
+                }
+            }
+
+            // ==================== TOAST ====================
+            function showToast(message, type = 'info') {
+                const container = document.getElementById('toastContainer');
+                const toast = document.createElement('div');
+                toast.className = `toast ${type}`;
+                toast.textContent = message;
+                container.appendChild(toast);
+
+                setTimeout(() => {
+                    toast.style.animation = 'toastOut 0.35s ease-out forwards';
+                    toast.addEventListener('animationend', () => toast.remove());
+                }, 3000);
+            }
+
+            // ==================== EVENT HANDLERS ====================
+            function setupAuthListeners() {
+                // Tab switching
+                document.querySelectorAll('.auth-tab').forEach(tab => {
+                    tab.addEventListener('click', () => {
+                        document.querySelectorAll('.auth-tab').forEach(t => t.classList.remove(
+                            'active'));
+                        tab.classList.add('active');
+                        const target = tab.getAttribute('data-tab');
+                        document.getElementById('loginForm').classList.toggle('hidden', target !==
+                            'login');
+                        document.getElementById('registerForm').classList.toggle('hidden', target !==
+                            'register');
+                        document.getElementById('loginError').textContent = '';
+                        document.getElementById('registerError').textContent = '';
+                    });
+                });
+
+                // Login form
+                document.getElementById('loginForm').addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    const username = document.getElementById('loginUsername').value.trim();
+                    const password = document.getElementById('loginPassword').value;
+                    if (!username || !password) {
+                        document.getElementById('loginError').textContent = 'Please fill in all fields.';
+                        return;
+                    }
+                    const result = login(username, password);
+                    if (result.success) {
+                        document.getElementById('loginError').textContent = '';
+                        showAppView();
+                    } else {
+                        document.getElementById('loginError').textContent = result.error;
+                    }
+                });
+
+                // Register form
+                document.getElementById('registerForm').addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    const username = document.getElementById('regUsername').value.trim();
+                    const company = document.getElementById('regCompany').value.trim();
+                    const password = document.getElementById('regPassword').value;
+                    if (!username || !company || !password) {
+                        document.getElementById('registerError').textContent =
+                            'Please fill in all fields.';
+                        return;
+                    }
+                    const result = register(username, password, company);
+                    if (result.success) {
+                        document.getElementById('registerError').textContent = '';
+                        showAppView();
+                    } else {
+                        document.getElementById('registerError').textContent = result.error;
+                    }
+                });
+
+                // Allow Enter key to submit
+                document.getElementById('loginPassword').addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') document.getElementById('loginForm').dispatchEvent(new Event(
+                        'submit'));
+                });
+                document.getElementById('regPassword').addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') document.getElementById('registerForm').dispatchEvent(new Event(
+                        'submit'));
+                });
+            }
+
+            function setupAppListeners() {
+                // Logout
+                document.getElementById('btnLogout').addEventListener('click', logout);
+
+                // Date navigation
+                document.getElementById('btnPrevDay').addEventListener('click', () => {
+                    selectedDate = new Date(selectedDate);
+                    selectedDate.setDate(selectedDate.getDate() - 1);
+                    renderAll();
+                });
+                document.getElementById('btnNextDay').addEventListener('click', () => {
+                    selectedDate = new Date(selectedDate);
+                    selectedDate.setDate(selectedDate.getDate() + 1);
+                    renderAll();
+                });
+                document.getElementById('btnToday').addEventListener('click', () => {
+                    selectedDate = new Date();
+                    renderAll();
+                });
+
+                // Refresh bookings
+                document.getElementById('btnRefreshBookings').addEventListener('click', renderAll);
+
+                // Modal
+                document.getElementById('btnCancelModal').addEventListener('click', closeBookingModal);
+                document.getElementById('btnConfirmBooking').addEventListener('click', handleConfirmBooking);
+                document.getElementById('bookingModalOverlay').addEventListener('click', (e) => {
+                    if (e.target === document.getElementById('bookingModalOverlay')) {
+                        closeBookingModal();
+                    }
+                });
+
+                // Modal field changes -> recheck conflict
+                document.getElementById('modalDate').addEventListener('change', () => {
+                    populateStartHourOptions();
+                    updateConflictWarning();
+                });
+                document.getElementById('modalStartHour').addEventListener('change', updateConflictWarning);
+                document.getElementById('modalDuration').addEventListener('change', updateConflictWarning);
+
+                // Keyboard shortcut to close modal
+                document.addEventListener('keydown', (e) => {
+                    if (e.key === 'Escape' && document.getElementById('bookingModalOverlay').style
+                        .display === 'flex') {
+                        closeBookingModal();
+                    }
+                });
+            }
+
+            // ==================== INITIALIZATION ====================
+            function init() {
+                seedDataIfNeeded();
+                setupAuthListeners();
+                setupAppListeners();
+
+                // Check if user is already logged in
+                const savedUser = getCurrentUser();
+                if (savedUser) {
+                    currentUser = savedUser;
+                    showAppView();
+                } else {
+                    showAuthView();
+                }
+
+                // Start clock
+                updateClock();
+                setInterval(updateClock, 1000);
+
+                // Refresh bay statuses periodically (real-time feel)
+                setInterval(() => {
+                    if (currentUser) {
+                        renderStats();
+                        renderAllBays();
+                        renderMyBookings();
+                    }
+                }, 30000); // every 30 seconds
+            }
+
+            // ==================== START ====================
+            init();
+
+            console.log('🏗️ BayFlow - Warehouse Bay Booking System Ready');
+            console.log('   Demo credentials: demo / demo123');
+            console.log('   Operating Hours: 6:00 AM - 10:00 PM');
+            console.log('   Total Bays: 8 (4 Loading + 4 Unloading)');
+        })();
+    </script>
+</body>
+</html>
